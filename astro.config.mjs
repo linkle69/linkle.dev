@@ -1,8 +1,8 @@
 // @ts-check
 import { defineConfig } from 'astro/config'
-import icon from 'astro-icon'
 
 export default defineConfig({
-    integrations: [icon()],
-    site: 'https://linkle.dev'
+    site: 'https://linkle.dev',
+    // One small page: inlining the CSS saves a request before anything can be drawn
+    build: { inlineStylesheets: 'always' }
 })

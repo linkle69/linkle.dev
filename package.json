@@ -3,6 +3,7 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
+    "predev": "node favicon.mjs",
     "dev": "astro dev",
     "prebuild": "node favicon.mjs",
     "build": "astro build",
@@ -10,11 +11,7 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@google/generative-ai": "^0.21.0",
-    "@napi-rs/canvas": "^0.1.71",
     "astro": "^7.2.8",
-    "astro-icon": "^1.1.5",
-    "dotenv": "^16.5.0",
     "sharp": "^0.35.5"
   },
   "devDependencies": {
