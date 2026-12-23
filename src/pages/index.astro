@@ -25,15 +25,15 @@ const Avatar = await import(`../avatar.${avatarFileName.split('.').pop()}`).then
 const avatarPath = join(srcDir, avatarFileName)
 const { themeColor, accentColor } = await getAccentColors(avatarPath)
 
-// The avatar is embedded in the page, so everything arrives in a single request
+// The avatar is embedded in the page, so everything arrives in a single request.
+// Browsers without AVIF support load a separate WebP file instead
 const still = await sharp(avatarPath)
     .resize(256, 256, { withoutEnlargement: true })
     .avif({ quality: 60, effort: 9 })
     .toBuffer()
 const stillAvatar = `data:image/avif;base64,${still.toString('base64')}`
 
-// Animated avatars are too big for that. They get their own file, and the still
-// image is only shown to visitors who asked for reduced motion
+// Animated avatars always use the separate file, except for visitors who asked for reduced motion
 const isAnimated = ((await sharp(avatarPath).metadata()).pages ?? 1) > 1
 
 // The version makes link previews refresh when the avatar changes
@@ -98,6 +98,8 @@ applyTheme()
             /* ===== DARK THEME (default) ===== */
             :root {
                 color-scheme: dark;
+                --min-lightness: 0.75;
+                --max-lightness: 1;
                 --bg-color: color-mix(in srgb, var(--accentColor) 25%, #000000);
                 --text-color: #ffffff;
                 --secondary-text: #e2e2e2;
@@ -111,22 +113,17 @@ applyTheme()
                     rgba(255, 255, 255, 0.12)
                 );
                 --button-shadow: none;
-                /* The lightness limit keeps text readable with any avatar */
-                --name-color: oklch(
-                    from color-mix(in srgb, var(--accentColor) 65%, #ffffff) max(l, 0.75) c h
-                );
-                --link-color: oklch(
-                    from color-mix(in srgb, var(--accentColor) 75%, #ffffff) max(l, 0.75) c h
-                );
-                --link-hover: oklch(
-                    from color-mix(in srgb, var(--accentColor) 55%, #ffffff) max(l, 0.82) c h
-                );
+                --name-color: color-mix(in srgb, var(--accentColor) 65%, #ffffff);
+                --link-color: color-mix(in srgb, var(--accentColor) 75%, #ffffff);
+                --link-hover: color-mix(in srgb, var(--accentColor) 55%, #ffffff);
                 --avatar-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
             }
 
             /* ===== LIGHT THEME (stronger accent presence) ===== */
             [data-theme='light'] {
                 color-scheme: light;
+                --min-lightness: 0;
+                --max-lightness: 0.48;
 
                 /* Noticeably tinted background */
                 --bg-color: color-mix(in srgb, var(--accentColor) 18%, #e4e4e4);
@@ -147,16 +144,10 @@ applyTheme()
                     0 2px 4px color-mix(in srgb, var(--accentColor) 30%, rgba(0, 0, 0, 0.12)),
                     inset 0 1px 0 rgba(255, 255, 255, 0.6);
 
-                /* Vibrant accent colors for text elements, dark enough to read with any avatar */
-                --name-color: oklch(
-                    from color-mix(in srgb, var(--accentColor) 92%, #000000) min(l, 0.48) c h
-                );
-                --link-color: oklch(
-                    from color-mix(in srgb, var(--accentColor) 95%, #000000) min(l, 0.48) c h
-                );
-                --link-hover: oklch(
-                    from color-mix(in srgb, var(--accentColor) 75%, #000000) min(l, 0.4) c h
-                );
+                /* Vibrant accent colors for text elements */
+                --name-color: color-mix(in srgb, var(--accentColor) 92%, #000000);
+                --link-color: color-mix(in srgb, var(--accentColor) 95%, #000000);
+                --link-hover: color-mix(in srgb, var(--accentColor) 75%, #000000);
 
                 /* Strong avatar glow effect */
                 --avatar-shadow:
@@ -237,7 +228,7 @@ applyTheme()
             }
 
             .about-section li {
-                line-height: 24px;
+                line-height: 1.5;
             }
 
             .about-section a {
@@ -250,6 +241,30 @@ applyTheme()
             .about-section a:hover {
                 color: var(--link-hover);
                 text-decoration: underline;
+            }
+
+            /* Keeps the name and links readable, no matter how bright or dark the avatar is */
+            @supports (color: oklch(from red l c h)) {
+                .profile-name {
+                    color: oklch(
+                        from var(--name-color) clamp(var(--min-lightness), l, var(--max-lightness))
+                            c h
+                    );
+                }
+
+                .about-section a {
+                    color: oklch(
+                        from var(--link-color) clamp(var(--min-lightness), l, var(--max-lightness))
+                            c h
+                    );
+                }
+
+                .about-section a:hover {
+                    color: oklch(
+                        from var(--link-hover) clamp(var(--min-lightness), l, var(--max-lightness))
+                            c h
+                    );
+                }
             }
 
             h2 {
@@ -402,33 +417,22 @@ applyTheme()
                     rel="noopener"
                     style="all: unset; cursor: pointer;"
                 >
-                    {
-                        isAnimated ? (
-                            <picture>
-                                <source
-                                    media="(prefers-reduced-motion: reduce)"
-                                    srcset={stillAvatar}
-                                />
-                                <Image
-                                    class="profile-pic"
-                                    src={Avatar}
-                                    alt={avatarAlt}
-                                    width={128}
-                                    height={128}
-                                    densities={[1, 2]}
-                                    loading="eager"
-                                />
-                            </picture>
-                        ) : (
-                            <img
-                                class="profile-pic"
-                                src={stillAvatar}
-                                alt={avatarAlt}
-                                width="128"
-                                height="128"
-                            />
-                        )
-                    }
+                    <picture>
+                        <source
+                            type="image/avif"
+                            srcset={stillAvatar}
+                            media={isAnimated ? '(prefers-reduced-motion: reduce)' : undefined}
+                        />
+                        <Image
+                            class="profile-pic"
+                            src={Avatar}
+                            alt={avatarAlt}
+                            width={128}
+                            height={128}
+                            densities={[1, 2]}
+                            loading="eager"
+                        />
+                    </picture>
                 </a>
             </div>
 
