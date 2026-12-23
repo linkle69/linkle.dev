@@ -52,6 +52,17 @@ if (!avatarResponse.ok) {
 
 const buffer = Buffer.from(await avatarResponse.arrayBuffer())
 
+// A broken file would fail every build until the avatar changes again
+const isImage =
+    avatarExt === 'gif'
+        ? buffer.subarray(0, 4).toString('latin1') === 'GIF8'
+        : buffer.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' && buffer.includes('IEND')
+
+if (!isImage) {
+    console.error('The downloaded avatar is not a complete image')
+    process.exit(1)
+}
+
 // Only one avatar.* may exist in src/, the site picks up whichever it finds
 for (const file of currentAvatars) {
     await rm(join(srcDir, file))
