@@ -22,5 +22,9 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
-public/favicon-*.png
+
+# generated from the avatar by favicon.mjs
+public/favicon.png
+public/apple-touch-icon.png
+public/share.jpg
 public/button.png
