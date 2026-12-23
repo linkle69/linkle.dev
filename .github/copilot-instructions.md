@@ -4,7 +4,7 @@ One-page personal website built with Astro and deployed to GitHub Pages at linkl
 
 ## Commands
 
-- `npm ci` installs dependencies. Node.js 22.12 or newer is required.
+- `npm ci` installs dependencies. Node.js 22.23.4 or newer is required.
 - `npm run dev` starts the development server on localhost:4321.
 - `npm run build` builds the site into `dist/`. It needs no secrets or environment variables.
 - `npm run preview` serves the built site.
